@@ -59,6 +59,7 @@ export interface ClubSettings {
   signCity: string;
   signOfficialName: string;
   signOfficialTitle: string;
+  publicAppUrl?: string;
   updatedAt?: unknown;
 }
 

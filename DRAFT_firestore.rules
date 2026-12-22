@@ -85,7 +85,7 @@ service cloud.firestore {
 
     function isValidSettings(d) {
       return d.keys().hasAll(['clubName', 'registrationOpen', 'minJerseyNumber', 'maxJerseyNumber', 'minBirthYearGap']) &&
-        d.keys().hasOnly(['clubName', 'tagline', 'registrationOpen', 'minJerseyNumber', 'maxJerseyNumber', 'minBirthYearGap', 'adminWhatsApp', 'defaultLocation', 'signCity', 'signOfficialName', 'signOfficialTitle', 'updatedAt']) &&
+        d.keys().hasOnly(['clubName', 'tagline', 'registrationOpen', 'minJerseyNumber', 'maxJerseyNumber', 'minBirthYearGap', 'adminWhatsApp', 'defaultLocation', 'signCity', 'signOfficialName', 'signOfficialTitle', 'publicAppUrl', 'updatedAt']) &&
         d.clubName is string && d.clubName.size() >= 1 && d.clubName.size() <= 120 &&
         d.registrationOpen is bool &&
         d.minJerseyNumber is number && d.minJerseyNumber >= 0 && d.minJerseyNumber <= 99 &&
@@ -96,7 +96,8 @@ service cloud.firestore {
         isOptString(d, 'defaultLocation', 200) &&
         isOptString(d, 'signCity', 100) &&
         isOptString(d, 'signOfficialName', 120) &&
-        isOptString(d, 'signOfficialTitle', 120);
+        isOptString(d, 'signOfficialTitle', 120) &&
+        isOptString(d, 'publicAppUrl', 300);
     }
 
     function isValidRegistration(d) {

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { db } from '../lib/firebase';
+import { buildRegistrationLink } from '../lib/constants';
 import { DashboardHomeTab } from './tabs/DashboardHomeTab';
 import { RegistrationsTab } from './tabs/RegistrationsTab';
 import { AthletesTab } from './tabs/AthletesTab';
@@ -89,8 +90,7 @@ export function DashboardShell({
   const [archivedDocs, setArchivedDocs] = useState<TournamentDocument[]>([]);
   const [achievements, setAchievements] = useState<Achievement[]>([]);
 
-  const registrationLink =
-    typeof window !== 'undefined' ? `${window.location.origin}/?page=daftar` : '';
+  const registrationLink = buildRegistrationLink(settings.publicAppUrl);
 
   const loadAll = useCallback(async () => {
     setLoading(true);

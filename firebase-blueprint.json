@@ -41,7 +41,8 @@
         "defaultLocation": { "type": "string", "maxLength": 200 },
         "signCity": { "type": "string", "maxLength": 100 },
         "signOfficialName": { "type": "string", "maxLength": 120 },
-        "signOfficialTitle": { "type": "string", "maxLength": 120 }
+        "signOfficialTitle": { "type": "string", "maxLength": 120 },
+        "publicAppUrl": { "type": "string", "maxLength": 300 }
       },
       "required": ["clubName", "registrationOpen", "minJerseyNumber", "maxJerseyNumber", "minBirthYearGap"]
     },

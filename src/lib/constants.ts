@@ -15,6 +15,9 @@ export const ASSETS = {
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'sadam.husein497@guru.sma.belajar.id';
 
+export const DEFAULT_PUBLIC_APP_URL =
+  'https://ais-pre-zwpucl2dnc34d4yaiqjjns-34330422525.asia-northeast1.run.app';
+
 export const DEFAULT_CLUB_SETTINGS: ClubSettings = {
   clubName: 'AJ WARRIOS FUTSAL ACADEMY',
   tagline: 'Building Skills, Character, and Champions.',
@@ -27,7 +30,24 @@ export const DEFAULT_CLUB_SETTINGS: ClubSettings = {
   signCity: 'Jakarta',
   signOfficialName: 'Sadam Husein',
   signOfficialTitle: 'Kepala Akademi AJ WARRIOS',
+  publicAppUrl: DEFAULT_PUBLIC_APP_URL,
 };
+
+/**
+ * Generates the public registration link for WhatsApp sharing.
+ * Avoids using private AI Studio development preview URLs (`ais-dev-*`)
+ * which return 403 to unauthenticated external visitors.
+ */
+export function buildRegistrationLink(configuredUrl?: string): string {
+  const clean = (url: string) => url.trim().replace(/\/+$/, '');
+  if (configuredUrl && configuredUrl.trim() && !configuredUrl.includes('ais-dev-')) {
+    return `${clean(configuredUrl)}/?page=daftar`;
+  }
+  if (typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('ais-dev-')) {
+    return `${clean(window.location.origin)}/?page=daftar`;
+  }
+  return `${DEFAULT_PUBLIC_APP_URL}/?page=daftar`;
+}
 
 export const JERSEY_SIZES: Record<JerseyCategory, string[]> = {
   Kids: ['Kids 16', 'Kids 18', 'Kids 20', 'Kids 22', 'Kids 24', 'Kids 26', 'Kids 28'],

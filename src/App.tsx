@@ -19,14 +19,28 @@ import {
 } from './lib/constants';
 import type { ClubSettings, UserRole } from './types';
 
+function isRegistrationRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  const params = new URLSearchParams(window.location.search);
+  const pageParam = (params.get('page') || '').trim().toLowerCase();
+  const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  return pageParam === 'daftar' || path === '/daftar';
+}
+
 function AppInner() {
-  const [view, setView] = useState<'landing' | 'register' | 'dashboard'>(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('page') === 'daftar') return 'register';
-    }
-    return 'landing';
-  });
+  const [view, setView] = useState<'landing' | 'register' | 'dashboard'>(() =>
+    isRegistrationRoute() ? 'register' : 'landing',
+  );
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (isRegistrationRoute()) {
+        setView('register');
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const [settings, setSettings] = useState<ClubSettings>(DEFAULT_CLUB_SETTINGS);
   const [authReady, setAuthReady] = useState(false);

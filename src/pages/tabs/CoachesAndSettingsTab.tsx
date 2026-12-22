@@ -278,20 +278,38 @@ export function CoachesAndSettingsTab({
       </div>
 
       <form onSubmit={handleSaveSettings} className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 text-xs">
-        <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
-          <div className="font-bold text-slate-800 mb-1">Link Pendaftaran Utama (WhatsApp)</div>
-          <div className="flex items-center gap-2">
-            <input readOnly value={registrationLink} className="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono text-slate-700" />
-            <button
-              type="button"
-              onClick={() => {
-                navigator.clipboard.writeText(registrationLink).catch(() => {});
-                onToast('success', 'Link disalin!');
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0A0D12] text-white font-semibold"
-            >
-              <Copy className="w-3.5 h-3.5" /> Salin
-            </button>
+        <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
+          <div>
+            <div className="font-bold text-slate-800 mb-1">Link Pendaftaran Utama (WhatsApp)</div>
+            <div className="flex items-center gap-2">
+              <input readOnly value={registrationLink} className="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono text-slate-700" />
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(registrationLink).catch(() => {});
+                  onToast('success', 'Link disalin!');
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0A0D12] text-white font-semibold"
+              >
+                <Copy className="w-3.5 h-3.5" /> Salin
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">
+              URL Publik Aplikasi (Hasil Publish / Domain Resmi)
+            </label>
+            <input
+              type="url"
+              value={sForm.publicAppUrl || ''}
+              onChange={(e) => setSForm({ ...sForm, publicAppUrl: e.target.value })}
+              placeholder="https://ais-pre-..."
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono text-slate-700"
+            />
+            <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
+              Jangan gunakan URL berawalan <code className="font-mono text-slate-700">ais-dev-</code> karena khusus pratinjau admin dan akan menampilkan error 403 di WhatsApp. Gunakan URL hasil <strong>Publish</strong> (atau domain resmi Anda).
+            </p>
           </div>
         </div>
 
