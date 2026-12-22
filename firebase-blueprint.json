@@ -1,0 +1,350 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Administrator account record granting full access.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "nama": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "nama", "role"]
+    },
+    "StaffRole": {
+      "title": "StaffRole",
+      "description": "Pre-authorized staff account role lookup keyed by normalized email.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "nama": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "coach"] },
+        "status": { "type": "string", "enum": ["Aktif", "Nonaktif"] },
+        "coachId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "nama", "role", "status"]
+    },
+    "ClubSettings": {
+      "title": "ClubSettings",
+      "description": "Global AJ WARRIOS academy settings.",
+      "type": "object",
+      "properties": {
+        "clubName": { "type": "string", "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "registrationOpen": { "type": "boolean" },
+        "minJerseyNumber": { "type": "number" },
+        "maxJerseyNumber": { "type": "number" },
+        "minBirthYearGap": { "type": "number" },
+        "adminWhatsApp": { "type": "string", "maxLength": 30 },
+        "defaultLocation": { "type": "string", "maxLength": 200 },
+        "signCity": { "type": "string", "maxLength": 100 },
+        "signOfficialName": { "type": "string", "maxLength": 120 },
+        "signOfficialTitle": { "type": "string", "maxLength": 120 }
+      },
+      "required": ["clubName", "registrationOpen", "minJerseyNumber", "maxJerseyNumber", "minBirthYearGap"]
+    },
+    "Registration": {
+      "title": "Registration",
+      "description": "Public online athlete registration submitted by parents.",
+      "type": "object",
+      "properties": {
+        "registrationNumber": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "namaLengkap": { "type": "string", "maxLength": 120 },
+        "namaPanggilan": { "type": "string", "maxLength": 60 },
+        "jenisKelamin": { "type": "string", "enum": ["Laki-laki", "Perempuan"] },
+        "tempatLahir": { "type": "string", "maxLength": 80 },
+        "tanggalLahir": { "type": "string", "maxLength": 20 },
+        "tahunLahir": { "type": "number" },
+        "nisn": { "type": "string", "maxLength": 30 },
+        "namaSekolah": { "type": "string", "maxLength": 140 },
+        "kelas": { "type": "string", "maxLength": 30 },
+        "alamatLengkap": { "type": "string", "maxLength": 400 },
+        "namaAyah": { "type": "string", "maxLength": 120 },
+        "namaIbu": { "type": "string", "maxLength": 120 },
+        "namaWali": { "type": "string", "maxLength": 120 },
+        "noWhatsAppOrtu": { "type": "string", "maxLength": 30 },
+        "noWhatsAppAlt": { "type": "string", "maxLength": 30 },
+        "fotoUrl": { "type": "string", "maxLength": 800000 },
+        "hasRapor": { "type": "boolean" },
+        "hasAkta": { "type": "boolean" },
+        "hasKK": { "type": "boolean" },
+        "wantsJersey": { "type": "boolean" },
+        "namaPunggung": { "type": "string", "maxLength": 30 },
+        "nomorPunggung": { "type": "number" },
+        "kategoriUkuranJersey": { "type": "string", "maxLength": 20 },
+        "ukuranJersey": { "type": "string", "maxLength": 20 },
+        "jenisJersey": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Menunggu Verifikasi", "Diterima", "Ditolak", "Perlu Perbaikan Data", "Atlet Aktif"] },
+        "catatanAdmin": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["registrationNumber", "namaLengkap", "namaPanggilan", "jenisKelamin", "tempatLahir", "tanggalLahir", "tahunLahir", "namaSekolah", "kelas", "alamatLengkap", "namaAyah", "namaIbu", "noWhatsAppOrtu", "wantsJersey", "status"]
+    },
+    "Athlete": {
+      "title": "Athlete",
+      "description": "Verified athlete in the main AJ WARRIOS database.",
+      "type": "object",
+      "properties": {
+        "registrationId": { "type": "string", "maxLength": 128 },
+        "registrationNumber": { "type": "string", "maxLength": 40 },
+        "namaLengkap": { "type": "string", "maxLength": 120 },
+        "namaPanggilan": { "type": "string", "maxLength": 60 },
+        "jenisKelamin": { "type": "string", "enum": ["Laki-laki", "Perempuan"] },
+        "tempatLahir": { "type": "string", "maxLength": 80 },
+        "tanggalLahir": { "type": "string", "maxLength": 20 },
+        "tahunLahir": { "type": "number" },
+        "nisn": { "type": "string", "maxLength": 30 },
+        "namaSekolah": { "type": "string", "maxLength": 140 },
+        "kelas": { "type": "string", "maxLength": 30 },
+        "alamatLengkap": { "type": "string", "maxLength": 400 },
+        "namaAyah": { "type": "string", "maxLength": 120 },
+        "namaIbu": { "type": "string", "maxLength": 120 },
+        "namaWali": { "type": "string", "maxLength": 120 },
+        "noWhatsAppOrtu": { "type": "string", "maxLength": 30 },
+        "noWhatsAppAlt": { "type": "string", "maxLength": 30 },
+        "fotoUrl": { "type": "string", "maxLength": 800000 },
+        "nomorPunggung": { "type": "number" },
+        "namaPunggung": { "type": "string", "maxLength": 30 },
+        "kategoriUkuranJersey": { "type": "string", "maxLength": 20 },
+        "ukuranJersey": { "type": "string", "maxLength": 20 },
+        "jenisJersey": { "type": "string", "maxLength": 40 },
+        "statusAtlet": { "type": "string", "enum": ["Aktif", "Nonaktif"] },
+        "allowMultiDay": { "type": "boolean" }
+      },
+      "required": ["namaLengkap", "jenisKelamin", "tempatLahir", "tanggalLahir", "tahunLahir", "namaSekolah", "kelas", "statusAtlet"]
+    },
+    "AthleteDoc": {
+      "title": "AthleteDoc",
+      "description": "Private athlete identity documents (Rapor, Akta, KK).",
+      "type": "object",
+      "properties": {
+        "regId": { "type": "string", "maxLength": 128 },
+        "athleteId": { "type": "string", "maxLength": 128 },
+        "docType": { "type": "string", "enum": ["rapor", "akta", "kk"] },
+        "fileName": { "type": "string", "maxLength": 200 },
+        "mimeType": { "type": "string", "maxLength": 100 },
+        "fileSize": { "type": "number" },
+        "fileUrl": { "type": "string", "maxLength": 900000 }
+      },
+      "required": ["docType", "fileName", "mimeType", "fileUrl"]
+    },
+    "AthleteHistory": {
+      "title": "AthleteHistory",
+      "description": "Audit log of athlete profile changes and group transfers.",
+      "type": "object",
+      "properties": {
+        "athleteId": { "type": "string", "maxLength": 128 },
+        "athleteName": { "type": "string", "maxLength": 120 },
+        "changeType": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 500 },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "actorEmail": { "type": "string", "maxLength": 160 }
+      },
+      "required": ["athleteId", "changeType", "description"]
+    },
+    "NumberRegistry": {
+      "title": "NumberRegistry",
+      "description": "Non-PII registry tracking active and temporarily locked jersey numbers with birth year.",
+      "type": "object",
+      "properties": {
+        "nomorPunggung": { "type": "number" },
+        "tahunLahir": { "type": "number" },
+        "status": { "type": "string", "enum": ["locked", "confirmed", "cancelled"] },
+        "refId": { "type": "string", "maxLength": 128 },
+        "refType": { "type": "string", "enum": ["registration", "athlete", "order"] },
+        "lockedUntilMs": { "type": "number" }
+      },
+      "required": ["nomorPunggung", "tahunLahir", "status", "refId", "refType"]
+    },
+    "JerseyOrder": {
+      "title": "JerseyOrder",
+      "description": "Individual jersey order line item (split per colorway when ordering both).",
+      "type": "object",
+      "properties": {
+        "orderGroupId": { "type": "string", "maxLength": 128 },
+        "regId": { "type": "string", "maxLength": 128 },
+        "athleteId": { "type": "string", "maxLength": 128 },
+        "namaAtlet": { "type": "string", "maxLength": 120 },
+        "namaPunggung": { "type": "string", "maxLength": 30 },
+        "nomorPunggung": { "type": "number" },
+        "tahunLahir": { "type": "number" },
+        "kategoriUkuran": { "type": "string", "enum": ["Kids", "Dewasa"] },
+        "ukuran": { "type": "string", "maxLength": 20 },
+        "warnaJersey": { "type": "string", "enum": ["Biru Hitam", "Putih Hijau"] },
+        "jumlah": { "type": "number" },
+        "tanggalPemesanan": { "type": "string", "maxLength": 20 },
+        "statusPesanan": { "type": "string", "enum": ["Pesanan Baru", "Menunggu Konfirmasi", "Diproses", "Selesai", "Dibatalkan"] },
+        "catatan": { "type": "string", "maxLength": 300 }
+      },
+      "required": ["namaAtlet", "namaPunggung", "nomorPunggung", "tahunLahir", "kategoriUkuran", "ukuran", "warnaJersey", "jumlah", "tanggalPemesanan", "statusPesanan"]
+    },
+    "Coach": {
+      "title": "Coach",
+      "description": "Coach profile managed by administrator.",
+      "type": "object",
+      "properties": {
+        "nama": { "type": "string", "maxLength": 120 },
+        "fotoUrl": { "type": "string", "maxLength": 600000 },
+        "noWhatsApp": { "type": "string", "maxLength": 30 },
+        "alamat": { "type": "string", "maxLength": 300 },
+        "email": { "type": "string", "maxLength": 160 },
+        "username": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["Aktif", "Nonaktif"] },
+        "role": { "type": "string", "enum": ["coach", "admin"] }
+      },
+      "required": ["nama", "email", "status", "role"]
+    },
+    "TrainingGroup": {
+      "title": "TrainingGroup",
+      "description": "Training group schedule slot (Selasa 1-3, Kamis 1-3, Sabtu 1-2).",
+      "type": "object",
+      "properties": {
+        "nama": { "type": "string", "maxLength": 80 },
+        "hari": { "type": "string", "enum": ["Selasa", "Kamis", "Sabtu"] },
+        "urutan": { "type": "number" },
+        "jamMulai": { "type": "string", "maxLength": 10 },
+        "jamSelesai": { "type": "string", "maxLength": 10 },
+        "lokasi": { "type": "string", "maxLength": 160 },
+        "coachId": { "type": "string", "maxLength": 128 },
+        "coachNama": { "type": "string", "maxLength": 120 },
+        "kapasitasMaks": { "type": "number" },
+        "catatan": { "type": "string", "maxLength": 400 }
+      },
+      "required": ["nama", "hari", "urutan", "jamMulai", "jamSelesai", "lokasi", "kapasitasMaks"]
+    },
+    "GroupMembership": {
+      "title": "GroupMembership",
+      "description": "Unique athlete membership in a training group (ID: groupId_athleteId).",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string", "maxLength": 128 },
+        "groupNama": { "type": "string", "maxLength": 80 },
+        "hari": { "type": "string", "enum": ["Selasa", "Kamis", "Sabtu"] },
+        "athleteId": { "type": "string", "maxLength": 128 },
+        "athleteNama": { "type": "string", "maxLength": 120 },
+        "tahunLahir": { "type": "number" },
+        "nomorPunggung": { "type": "number" },
+        "fotoUrl": { "type": "string", "maxLength": 600000 },
+        "addedBy": { "type": "string", "maxLength": 120 }
+      },
+      "required": ["groupId", "groupNama", "hari", "athleteId", "athleteNama", "tahunLahir"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Training session attendance entry (ID: tanggal_groupId_athleteId).",
+      "type": "object",
+      "properties": {
+        "athleteId": { "type": "string", "maxLength": 128 },
+        "athleteNama": { "type": "string", "maxLength": 120 },
+        "tanggal": { "type": "string", "maxLength": 20 },
+        "bulan": { "type": "string", "maxLength": 10 },
+        "tahun": { "type": "number" },
+        "hari": { "type": "string", "enum": ["Selasa", "Kamis", "Sabtu"] },
+        "groupId": { "type": "string", "maxLength": 128 },
+        "groupNama": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["Hadir", "Izin", "Sakit", "Alpa"] },
+        "coachNama": { "type": "string", "maxLength": 120 },
+        "coachEmail": { "type": "string", "maxLength": 160 },
+        "keterangan": { "type": "string", "maxLength": 300 }
+      },
+      "required": ["athleteId", "athleteNama", "tanggal", "bulan", "tahun", "hari", "groupId", "groupNama", "status", "coachNama"]
+    },
+    "Tournament": {
+      "title": "Tournament",
+      "description": "Tournament/competition event attended by AJ WARRIOS.",
+      "type": "object",
+      "properties": {
+        "namaTurnamen": { "type": "string", "maxLength": 160 },
+        "penyelenggara": { "type": "string", "maxLength": 160 },
+        "tingkat": { "type": "string", "maxLength": 60 },
+        "lokasi": { "type": "string", "maxLength": 160 },
+        "tanggalPelaksanaan": { "type": "string", "maxLength": 30 },
+        "kategoriUsia": { "type": "string", "maxLength": 60 },
+        "kategoriKompetisi": { "type": "string", "maxLength": 80 },
+        "coachPendamping": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Persiapan", "Akan Berlangsung", "Sedang Berlangsung", "Selesai", "Dibatalkan"] },
+        "hasilPertandingan": { "type": "string", "maxLength": 300 },
+        "catatan": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 120 }
+      },
+      "required": ["namaTurnamen", "penyelenggara", "tingkat", "lokasi", "tanggalPelaksanaan", "status"]
+    },
+    "TournamentParticipant": {
+      "title": "TournamentParticipant",
+      "description": "Athlete registered in a tournament squad (ID: tournamentId_athleteId).",
+      "type": "object",
+      "properties": {
+        "tournamentId": { "type": "string", "maxLength": 128 },
+        "athleteId": { "type": "string", "maxLength": 128 },
+        "namaLengkap": { "type": "string", "maxLength": 120 },
+        "tempatLahir": { "type": "string", "maxLength": 80 },
+        "tanggalLahir": { "type": "string", "maxLength": 20 },
+        "tahunLahir": { "type": "number" },
+        "jenisKelamin": { "type": "string", "maxLength": 20 },
+        "sekolah": { "type": "string", "maxLength": 140 },
+        "kelas": { "type": "string", "maxLength": 30 },
+        "fotoUrl": { "type": "string", "maxLength": 600000 },
+        "nomorPunggungUtama": { "type": "number" },
+        "nomorPunggungTurnamen": { "type": "number" },
+        "posisi": { "type": "string", "enum": ["Goalkeeper/GK", "Anchor", "Flank", "Pivot", "Belum Ditentukan"] },
+        "statusPeserta": { "type": "string", "maxLength": 40 },
+        "catatan": { "type": "string", "maxLength": 300 }
+      },
+      "required": ["tournamentId", "athleteId", "namaLengkap", "tahunLahir", "posisi"]
+    },
+    "TournamentDocument": {
+      "title": "TournamentDocument",
+      "description": "Archived generated tournament participant document metadata.",
+      "type": "object",
+      "properties": {
+        "tournamentId": { "type": "string", "maxLength": 128 },
+        "namaTurnamen": { "type": "string", "maxLength": 160 },
+        "templateType": { "type": "string", "maxLength": 60 },
+        "templateTitle": { "type": "string", "maxLength": 140 },
+        "format": { "type": "string", "maxLength": 20 },
+        "participantCount": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 120 }
+      },
+      "required": ["tournamentId", "namaTurnamen", "templateType", "templateTitle", "participantCount"]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "Individual or team trophy/achievement record.",
+      "type": "object",
+      "properties": {
+        "tournamentId": { "type": "string", "maxLength": 128 },
+        "namaTurnamen": { "type": "string", "maxLength": 160 },
+        "targetType": { "type": "string", "enum": ["Tim", "Individu"] },
+        "athleteId": { "type": "string", "maxLength": 128 },
+        "namaTarget": { "type": "string", "maxLength": 140 },
+        "tanggal": { "type": "string", "maxLength": 20 },
+        "tingkatKompetisi": { "type": "string", "maxLength": 60 },
+        "jenisPrestasi": { "type": "string", "maxLength": 80 },
+        "keterangan": { "type": "string", "maxLength": 500 },
+        "buktiUrl": { "type": "string", "maxLength": 600000 },
+        "createdBy": { "type": "string", "maxLength": 120 }
+      },
+      "required": ["namaTurnamen", "targetType", "namaTarget", "tanggal", "tingkatKompetisi", "jenisPrestasi"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": { "schema": { "$ref": "#/entities/AdminUser" }, "description": "Administrator role lookup" },
+    "/staff_roles/{emailKey}": { "schema": { "$ref": "#/entities/StaffRole" }, "description": "Staff email-to-role lookup" },
+    "/settings/{settingId}": { "schema": { "$ref": "#/entities/ClubSettings" }, "description": "Academy global configuration" },
+    "/registrations/{regId}": { "schema": { "$ref": "#/entities/Registration" }, "description": "Public athlete registrations (PII restricted to admin)" },
+    "/athletes/{athleteId}": { "schema": { "$ref": "#/entities/Athlete" }, "description": "Main verified athlete database" },
+    "/athlete_docs/{docId}": { "schema": { "$ref": "#/entities/AthleteDoc" }, "description": "Private athlete identity documents" },
+    "/athlete_history/{historyId}": { "schema": { "$ref": "#/entities/AthleteHistory" }, "description": "Change and transfer history" },
+    "/number_registry/{entryId}": { "schema": { "$ref": "#/entities/NumberRegistry" }, "description": "Non-PII jersey number reservations & locks" },
+    "/jersey_orders/{orderId}": { "schema": { "$ref": "#/entities/JerseyOrder" }, "description": "Individual jersey order items" },
+    "/coaches/{coachId}": { "schema": { "$ref": "#/entities/Coach" }, "description": "Coach profiles" },
+    "/training_groups/{groupId}": { "schema": { "$ref": "#/entities/TrainingGroup" }, "description": "8 academy training groups" },
+    "/group_memberships/{membershipId}": { "schema": { "$ref": "#/entities/GroupMembership" }, "description": "Athlete to group links" },
+    "/attendance_records/{recordId}": { "schema": { "$ref": "#/entities/AttendanceRecord" }, "description": "Training attendance logs" },
+    "/tournaments/{tournamentId}": { "schema": { "$ref": "#/entities/Tournament" }, "description": "Tournament records" },
+    "/tournament_participants/{participantId}": { "schema": { "$ref": "#/entities/TournamentParticipant" }, "description": "Tournament squads" },
+    "/tournament_documents/{docId}": { "schema": { "$ref": "#/entities/TournamentDocument" }, "description": "Generated document archive" },
+    "/achievements/{achievementId}": { "schema": { "$ref": "#/entities/Achievement" }, "description": "Club and athlete achievements" }
+  }
+}

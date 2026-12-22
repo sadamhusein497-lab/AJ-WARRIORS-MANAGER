@@ -1,0 +1,522 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core identity helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function emailKey(email) {
+      return email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'sadam.husein497@guru.sma.belajar.id';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+        (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isCoach() {
+      return isVerified() &&
+        request.auth.token.email is string &&
+        exists(/databases/$(database)/documents/staff_roles/$(emailKey(request.auth.token.email))) &&
+        get(/databases/$(database)/documents/staff_roles/$(emailKey(request.auth.token.email))).data.status == 'Aktif';
+    }
+
+    function isStaff() {
+      return isAdmin() || isCoach();
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isOptBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    // Entity validation blueprints
+    function isValidAdmin(d) {
+      return d.keys().hasAll(['email', 'nama', 'role']) &&
+        d.keys().hasOnly(['email', 'nama', 'role', 'createdAt']) &&
+        d.email is string && d.email.size() >= 3 && d.email.size() <= 160 &&
+        d.nama is string && d.nama.size() >= 1 && d.nama.size() <= 120 &&
+        d.role == 'admin';
+    }
+
+    function isValidStaffRole(d) {
+      return d.keys().hasAll(['email', 'nama', 'role', 'status']) &&
+        d.keys().hasOnly(['email', 'nama', 'role', 'status', 'coachId', 'updatedAt']) &&
+        d.email is string && d.email.size() >= 3 && d.email.size() <= 160 &&
+        d.nama is string && d.nama.size() >= 1 && d.nama.size() <= 120 &&
+        d.role in ['admin', 'coach'] &&
+        d.status in ['Aktif', 'Nonaktif'] &&
+        isOptString(d, 'coachId', 128);
+    }
+
+    function isValidSettings(d) {
+      return d.keys().hasAll(['clubName', 'registrationOpen', 'minJerseyNumber', 'maxJerseyNumber', 'minBirthYearGap']) &&
+        d.keys().hasOnly(['clubName', 'tagline', 'registrationOpen', 'minJerseyNumber', 'maxJerseyNumber', 'minBirthYearGap', 'adminWhatsApp', 'defaultLocation', 'signCity', 'signOfficialName', 'signOfficialTitle', 'updatedAt']) &&
+        d.clubName is string && d.clubName.size() >= 1 && d.clubName.size() <= 120 &&
+        d.registrationOpen is bool &&
+        d.minJerseyNumber is number && d.minJerseyNumber >= 0 && d.minJerseyNumber <= 99 &&
+        d.maxJerseyNumber is number && d.maxJerseyNumber >= d.minJerseyNumber && d.maxJerseyNumber <= 999 &&
+        d.minBirthYearGap is number && d.minBirthYearGap >= 1 && d.minBirthYearGap <= 10 &&
+        isOptString(d, 'tagline', 200) &&
+        isOptString(d, 'adminWhatsApp', 30) &&
+        isOptString(d, 'defaultLocation', 200) &&
+        isOptString(d, 'signCity', 100) &&
+        isOptString(d, 'signOfficialName', 120) &&
+        isOptString(d, 'signOfficialTitle', 120);
+    }
+
+    function isValidRegistration(d) {
+      return d.keys().hasAll([
+          'registrationNumber', 'namaLengkap', 'namaPanggilan', 'jenisKelamin',
+          'tempatLahir', 'tanggalLahir', 'tahunLahir', 'namaSekolah', 'kelas',
+          'alamatLengkap', 'namaAyah', 'namaIbu', 'noWhatsAppOrtu', 'wantsJersey', 'status'
+        ]) &&
+        d.keys().hasOnly([
+          'registrationNumber', 'namaLengkap', 'namaPanggilan', 'jenisKelamin',
+          'tempatLahir', 'tanggalLahir', 'tahunLahir', 'nisn', 'namaSekolah', 'kelas',
+          'alamatLengkap', 'namaAyah', 'namaIbu', 'namaWali', 'noWhatsAppOrtu', 'noWhatsAppAlt',
+          'fotoUrl', 'hasRapor', 'hasAkta', 'hasKK',
+          'wantsJersey', 'namaPunggung', 'nomorPunggung', 'kategoriUkuranJersey', 'ukuranJersey', 'jenisJersey',
+          'status', 'catatanAdmin', 'athleteId', 'createdAt', 'updatedAt'
+        ]) &&
+        d.registrationNumber is string && d.registrationNumber.size() >= 4 && d.registrationNumber.size() <= 40 &&
+        d.registrationNumber.matches('^[A-Z0-9\\-]+$') &&
+        d.namaLengkap is string && d.namaLengkap.size() >= 2 && d.namaLengkap.size() <= 120 &&
+        d.namaPanggilan is string && d.namaPanggilan.size() >= 1 && d.namaPanggilan.size() <= 60 &&
+        d.jenisKelamin in ['Laki-laki', 'Perempuan'] &&
+        d.tempatLahir is string && d.tempatLahir.size() >= 1 && d.tempatLahir.size() <= 80 &&
+        d.tanggalLahir is string && d.tanggalLahir.size() >= 8 && d.tanggalLahir.size() <= 20 &&
+        d.tahunLahir is number && d.tahunLahir >= 1990 && d.tahunLahir <= 2030 &&
+        d.namaSekolah is string && d.namaSekolah.size() >= 1 && d.namaSekolah.size() <= 140 &&
+        d.kelas is string && d.kelas.size() >= 1 && d.kelas.size() <= 30 &&
+        d.alamatLengkap is string && d.alamatLengkap.size() >= 3 && d.alamatLengkap.size() <= 400 &&
+        d.namaAyah is string && d.namaAyah.size() >= 1 && d.namaAyah.size() <= 120 &&
+        d.namaIbu is string && d.namaIbu.size() >= 1 && d.namaIbu.size() <= 120 &&
+        d.noWhatsAppOrtu is string && d.noWhatsAppOrtu.size() >= 6 && d.noWhatsAppOrtu.size() <= 30 &&
+        d.wantsJersey is bool &&
+        d.status in ['Menunggu Verifikasi', 'Diterima', 'Ditolak', 'Perlu Perbaikan Data', 'Atlet Aktif'] &&
+        isOptString(d, 'nisn', 30) &&
+        isOptString(d, 'namaWali', 120) &&
+        isOptString(d, 'noWhatsAppAlt', 30) &&
+        isOptString(d, 'fotoUrl', 800000) &&
+        isOptBool(d, 'hasRapor') &&
+        isOptBool(d, 'hasAkta') &&
+        isOptBool(d, 'hasKK') &&
+        isOptString(d, 'namaPunggung', 30) &&
+        isOptNumber(d, 'nomorPunggung', 0, 999) &&
+        isOptString(d, 'kategoriUkuranJersey', 20) &&
+        isOptString(d, 'ukuranJersey', 20) &&
+        isOptString(d, 'jenisJersey', 40) &&
+        isOptString(d, 'catatanAdmin', 500) &&
+        isOptString(d, 'athleteId', 128);
+    }
+
+    function isValidAthlete(d) {
+      return d.keys().hasAll([
+          'namaLengkap', 'jenisKelamin', 'tempatLahir', 'tanggalLahir',
+          'tahunLahir', 'namaSekolah', 'kelas', 'statusAtlet'
+        ]) &&
+        d.keys().hasOnly([
+          'registrationId', 'registrationNumber', 'namaLengkap', 'namaPanggilan',
+          'jenisKelamin', 'tempatLahir', 'tanggalLahir', 'tahunLahir', 'nisn',
+          'namaSekolah', 'kelas', 'alamatLengkap', 'namaAyah', 'namaIbu', 'namaWali',
+          'noWhatsAppOrtu', 'noWhatsAppAlt', 'fotoUrl',
+          'nomorPunggung', 'namaPunggung', 'kategoriUkuranJersey', 'ukuranJersey', 'jenisJersey',
+          'statusAtlet', 'allowMultiDay', 'createdAt', 'updatedAt'
+        ]) &&
+        d.namaLengkap is string && d.namaLengkap.size() >= 2 && d.namaLengkap.size() <= 120 &&
+        d.jenisKelamin in ['Laki-laki', 'Perempuan'] &&
+        d.tempatLahir is string && d.tempatLahir.size() >= 1 && d.tempatLahir.size() <= 80 &&
+        d.tanggalLahir is string && d.tanggalLahir.size() >= 8 && d.tanggalLahir.size() <= 20 &&
+        d.tahunLahir is number && d.tahunLahir >= 1990 && d.tahunLahir <= 2030 &&
+        d.namaSekolah is string && d.namaSekolah.size() >= 1 && d.namaSekolah.size() <= 140 &&
+        d.kelas is string && d.kelas.size() >= 1 && d.kelas.size() <= 30 &&
+        d.statusAtlet in ['Aktif', 'Nonaktif'] &&
+        isOptString(d, 'registrationId', 128) &&
+        isOptString(d, 'registrationNumber', 40) &&
+        isOptString(d, 'namaPanggilan', 60) &&
+        isOptString(d, 'nisn', 30) &&
+        isOptString(d, 'alamatLengkap', 400) &&
+        isOptString(d, 'namaAyah', 120) &&
+        isOptString(d, 'namaIbu', 120) &&
+        isOptString(d, 'namaWali', 120) &&
+        isOptString(d, 'noWhatsAppOrtu', 30) &&
+        isOptString(d, 'noWhatsAppAlt', 30) &&
+        isOptString(d, 'fotoUrl', 800000) &&
+        isOptNumber(d, 'nomorPunggung', 0, 999) &&
+        isOptString(d, 'namaPunggung', 30) &&
+        isOptString(d, 'kategoriUkuranJersey', 20) &&
+        isOptString(d, 'ukuranJersey', 20) &&
+        isOptString(d, 'jenisJersey', 40) &&
+        isOptBool(d, 'allowMultiDay');
+    }
+
+    function isValidAthleteDoc(d) {
+      return d.keys().hasAll(['docType', 'fileName', 'mimeType', 'fileUrl']) &&
+        d.keys().hasOnly(['regId', 'athleteId', 'docType', 'fileName', 'mimeType', 'fileSize', 'fileUrl', 'storagePath', 'uploadedAt']) &&
+        d.docType in ['rapor', 'akta', 'kk'] &&
+        d.fileName is string && d.fileName.size() >= 1 && d.fileName.size() <= 200 &&
+        d.mimeType is string && d.mimeType.size() >= 3 && d.mimeType.size() <= 100 &&
+        d.fileUrl is string && d.fileUrl.size() >= 1 && d.fileUrl.size() <= 900000 &&
+        isOptString(d, 'regId', 128) &&
+        isOptString(d, 'athleteId', 128) &&
+        isOptNumber(d, 'fileSize', 0, 10000000) &&
+        isOptString(d, 'storagePath', 300);
+    }
+
+    function isValidAthleteHistory(d) {
+      return d.keys().hasAll(['athleteId', 'changeType', 'description']) &&
+        d.keys().hasOnly(['athleteId', 'athleteName', 'changeType', 'description', 'actorName', 'actorEmail', 'createdAt']) &&
+        d.athleteId is string && d.athleteId.size() >= 1 && d.athleteId.size() <= 128 &&
+        d.changeType is string && d.changeType.size() >= 1 && d.changeType.size() <= 40 &&
+        d.description is string && d.description.size() >= 1 && d.description.size() <= 500 &&
+        isOptString(d, 'athleteName', 120) &&
+        isOptString(d, 'actorName', 120) &&
+        isOptString(d, 'actorEmail', 160);
+    }
+
+    function isValidNumberRegistry(d) {
+      return d.keys().hasAll(['nomorPunggung', 'tahunLahir', 'status', 'refId', 'refType']) &&
+        d.keys().hasOnly(['nomorPunggung', 'tahunLahir', 'status', 'refId', 'refType', 'lockedUntilMs', 'updatedAt']) &&
+        d.nomorPunggung is number && d.nomorPunggung >= 0 && d.nomorPunggung <= 999 &&
+        d.tahunLahir is number && d.tahunLahir >= 1990 && d.tahunLahir <= 2030 &&
+        d.status in ['locked', 'confirmed', 'cancelled'] &&
+        d.refId is string && d.refId.size() >= 1 && d.refId.size() <= 128 &&
+        d.refType in ['registration', 'athlete', 'order'] &&
+        isOptNumber(d, 'lockedUntilMs', 0, 9999999999999);
+    }
+
+    function isValidJerseyOrder(d) {
+      return d.keys().hasAll([
+          'namaAtlet', 'namaPunggung', 'nomorPunggung', 'tahunLahir',
+          'kategoriUkuran', 'ukuran', 'warnaJersey', 'jumlah', 'tanggalPemesanan', 'statusPesanan'
+        ]) &&
+        d.keys().hasOnly([
+          'orderGroupId', 'regId', 'athleteId', 'namaAtlet', 'namaPunggung', 'nomorPunggung',
+          'tahunLahir', 'kategoriUkuran', 'ukuran', 'warnaJersey', 'jumlah',
+          'tanggalPemesanan', 'statusPesanan', 'catatan', 'createdAt', 'updatedAt'
+        ]) &&
+        d.namaAtlet is string && d.namaAtlet.size() >= 1 && d.namaAtlet.size() <= 120 &&
+        d.namaPunggung is string && d.namaPunggung.size() >= 1 && d.namaPunggung.size() <= 30 &&
+        d.nomorPunggung is number && d.nomorPunggung >= 0 && d.nomorPunggung <= 999 &&
+        d.tahunLahir is number && d.tahunLahir >= 1990 && d.tahunLahir <= 2030 &&
+        d.kategoriUkuran in ['Kids', 'Dewasa'] &&
+        d.ukuran is string && d.ukuran.size() >= 1 && d.ukuran.size() <= 20 &&
+        d.warnaJersey in ['Biru Hitam', 'Putih Hijau'] &&
+        d.jumlah is number && d.jumlah >= 1 && d.jumlah <= 20 &&
+        d.tanggalPemesanan is string && d.tanggalPemesanan.size() >= 8 && d.tanggalPemesanan.size() <= 20 &&
+        d.statusPesanan in ['Pesanan Baru', 'Menunggu Konfirmasi', 'Diproses', 'Selesai', 'Dibatalkan'] &&
+        isOptString(d, 'orderGroupId', 128) &&
+        isOptString(d, 'regId', 128) &&
+        isOptString(d, 'athleteId', 128) &&
+        isOptString(d, 'catatan', 300);
+    }
+
+    function isValidCoach(d) {
+      return d.keys().hasAll(['nama', 'email', 'status', 'role']) &&
+        d.keys().hasOnly(['nama', 'fotoUrl', 'noWhatsApp', 'alamat', 'email', 'username', 'status', 'role', 'createdAt', 'updatedAt']) &&
+        d.nama is string && d.nama.size() >= 2 && d.nama.size() <= 120 &&
+        d.email is string && d.email.size() >= 3 && d.email.size() <= 160 &&
+        d.status in ['Aktif', 'Nonaktif'] &&
+        d.role in ['coach', 'admin'] &&
+        isOptString(d, 'fotoUrl', 600000) &&
+        isOptString(d, 'noWhatsApp', 30) &&
+        isOptString(d, 'alamat', 300) &&
+        isOptString(d, 'username', 60);
+    }
+
+    function isValidTrainingGroup(d) {
+      return d.keys().hasAll(['nama', 'hari', 'urutan', 'jamMulai', 'jamSelesai', 'lokasi', 'kapasitasMaks']) &&
+        d.keys().hasOnly(['nama', 'hari', 'urutan', 'jamMulai', 'jamSelesai', 'lokasi', 'coachId', 'coachNama', 'kapasitasMaks', 'catatan', 'updatedAt']) &&
+        d.nama is string && d.nama.size() >= 2 && d.nama.size() <= 80 &&
+        d.hari in ['Selasa', 'Kamis', 'Sabtu'] &&
+        d.urutan is number && d.urutan >= 1 && d.urutan <= 10 &&
+        d.jamMulai is string && d.jamMulai.size() >= 4 && d.jamMulai.size() <= 10 &&
+        d.jamSelesai is string && d.jamSelesai.size() >= 4 && d.jamSelesai.size() <= 10 &&
+        d.lokasi is string && d.lokasi.size() >= 1 && d.lokasi.size() <= 160 &&
+        d.kapasitasMaks is number && d.kapasitasMaks >= 1 && d.kapasitasMaks <= 200 &&
+        isOptString(d, 'coachId', 128) &&
+        isOptString(d, 'coachNama', 120) &&
+        isOptString(d, 'catatan', 400);
+    }
+
+    function isValidMembership(d) {
+      return d.keys().hasAll(['groupId', 'groupNama', 'hari', 'athleteId', 'athleteNama', 'tahunLahir']) &&
+        d.keys().hasOnly(['groupId', 'groupNama', 'hari', 'athleteId', 'athleteNama', 'tahunLahir', 'nomorPunggung', 'fotoUrl', 'addedBy', 'joinedAt']) &&
+        d.groupId is string && d.groupId.size() >= 1 && d.groupId.size() <= 128 &&
+        d.groupNama is string && d.groupNama.size() >= 1 && d.groupNama.size() <= 80 &&
+        d.hari in ['Selasa', 'Kamis', 'Sabtu'] &&
+        d.athleteId is string && d.athleteId.size() >= 1 && d.athleteId.size() <= 128 &&
+        d.athleteNama is string && d.athleteNama.size() >= 1 && d.athleteNama.size() <= 120 &&
+        d.tahunLahir is number && d.tahunLahir >= 1990 && d.tahunLahir <= 2030 &&
+        isOptNumber(d, 'nomorPunggung', 0, 999) &&
+        isOptString(d, 'fotoUrl', 600000) &&
+        isOptString(d, 'addedBy', 120);
+    }
+
+    function isValidAttendance(d) {
+      return d.keys().hasAll(['athleteId', 'athleteNama', 'tanggal', 'bulan', 'tahun', 'hari', 'groupId', 'groupNama', 'status', 'coachNama']) &&
+        d.keys().hasOnly(['athleteId', 'athleteNama', 'tanggal', 'bulan', 'tahun', 'hari', 'groupId', 'groupNama', 'status', 'coachNama', 'coachEmail', 'keterangan', 'waktuPencatatan', 'updatedAt']) &&
+        d.athleteId is string && d.athleteId.size() >= 1 && d.athleteId.size() <= 128 &&
+        d.athleteNama is string && d.athleteNama.size() >= 1 && d.athleteNama.size() <= 120 &&
+        d.tanggal is string && d.tanggal.size() >= 8 && d.tanggal.size() <= 20 &&
+        d.bulan is string && d.bulan.size() >= 6 && d.bulan.size() <= 10 &&
+        d.tahun is number && d.tahun >= 2020 && d.tahun <= 2040 &&
+        d.hari in ['Selasa', 'Kamis', 'Sabtu'] &&
+        d.groupId is string && d.groupId.size() >= 1 && d.groupId.size() <= 128 &&
+        d.groupNama is string && d.groupNama.size() >= 1 && d.groupNama.size() <= 80 &&
+        d.status in ['Hadir', 'Izin', 'Sakit', 'Alpa'] &&
+        d.coachNama is string && d.coachNama.size() >= 1 && d.coachNama.size() <= 120 &&
+        isOptString(d, 'coachEmail', 160) &&
+        isOptString(d, 'keterangan', 300);
+    }
+
+    function isValidTournament(d) {
+      return d.keys().hasAll(['namaTurnamen', 'penyelenggara', 'tingkat', 'lokasi', 'tanggalPelaksanaan', 'status']) &&
+        d.keys().hasOnly(['namaTurnamen', 'penyelenggara', 'tingkat', 'lokasi', 'tanggalPelaksanaan', 'kategoriUsia', 'kategoriKompetisi', 'coachPendamping', 'status', 'hasilPertandingan', 'catatan', 'createdBy', 'createdAt', 'updatedAt']) &&
+        d.namaTurnamen is string && d.namaTurnamen.size() >= 2 && d.namaTurnamen.size() <= 160 &&
+        d.penyelenggara is string && d.penyelenggara.size() >= 1 && d.penyelenggara.size() <= 160 &&
+        d.tingkat is string && d.tingkat.size() >= 1 && d.tingkat.size() <= 60 &&
+        d.lokasi is string && d.lokasi.size() >= 1 && d.lokasi.size() <= 160 &&
+        d.tanggalPelaksanaan is string && d.tanggalPelaksanaan.size() >= 8 && d.tanggalPelaksanaan.size() <= 30 &&
+        d.status in ['Persiapan', 'Akan Berlangsung', 'Sedang Berlangsung', 'Selesai', 'Dibatalkan'] &&
+        isOptString(d, 'kategoriUsia', 60) &&
+        isOptString(d, 'kategoriKompetisi', 80) &&
+        isOptString(d, 'coachPendamping', 120) &&
+        isOptString(d, 'hasilPertandingan', 300) &&
+        isOptString(d, 'catatan', 500) &&
+        isOptString(d, 'createdBy', 120);
+    }
+
+    function isValidTournamentParticipant(d) {
+      return d.keys().hasAll(['tournamentId', 'athleteId', 'namaLengkap', 'tahunLahir', 'posisi']) &&
+        d.keys().hasOnly(['tournamentId', 'athleteId', 'namaLengkap', 'tempatLahir', 'tanggalLahir', 'tahunLahir', 'jenisKelamin', 'sekolah', 'kelas', 'fotoUrl', 'nomorPunggungUtama', 'nomorPunggungTurnamen', 'posisi', 'statusPeserta', 'catatan', 'addedAt']) &&
+        d.tournamentId is string && d.tournamentId.size() >= 1 && d.tournamentId.size() <= 128 &&
+        d.athleteId is string && d.athleteId.size() >= 1 && d.athleteId.size() <= 128 &&
+        d.namaLengkap is string && d.namaLengkap.size() >= 1 && d.namaLengkap.size() <= 120 &&
+        d.tahunLahir is number && d.tahunLahir >= 1990 && d.tahunLahir <= 2030 &&
+        d.posisi in ['Goalkeeper/GK', 'Anchor', 'Flank', 'Pivot', 'Belum Ditentukan'] &&
+        isOptString(d, 'tempatLahir', 80) &&
+        isOptString(d, 'tanggalLahir', 20) &&
+        isOptString(d, 'jenisKelamin', 20) &&
+        isOptString(d, 'sekolah', 140) &&
+        isOptString(d, 'kelas', 30) &&
+        isOptString(d, 'fotoUrl', 600000) &&
+        isOptNumber(d, 'nomorPunggungUtama', 0, 999) &&
+        isOptNumber(d, 'nomorPunggungTurnamen', 0, 999) &&
+        isOptString(d, 'statusPeserta', 40) &&
+        isOptString(d, 'catatan', 300);
+    }
+
+    function isValidTournamentDoc(d) {
+      return d.keys().hasAll(['tournamentId', 'namaTurnamen', 'templateType', 'templateTitle', 'participantCount']) &&
+        d.keys().hasOnly(['tournamentId', 'namaTurnamen', 'templateType', 'templateTitle', 'format', 'participantCount', 'createdBy', 'createdAt']) &&
+        d.tournamentId is string && d.tournamentId.size() >= 1 && d.tournamentId.size() <= 128 &&
+        d.namaTurnamen is string && d.namaTurnamen.size() >= 1 && d.namaTurnamen.size() <= 160 &&
+        d.templateType is string && d.templateType.size() >= 1 && d.templateType.size() <= 60 &&
+        d.templateTitle is string && d.templateTitle.size() >= 1 && d.templateTitle.size() <= 140 &&
+        d.participantCount is number && d.participantCount >= 0 && d.participantCount <= 500 &&
+        isOptString(d, 'format', 20) &&
+        isOptString(d, 'createdBy', 120);
+    }
+
+    function isValidAchievement(d) {
+      return d.keys().hasAll(['namaTurnamen', 'targetType', 'namaTarget', 'tanggal', 'tingkatKompetisi', 'jenisPrestasi']) &&
+        d.keys().hasOnly(['tournamentId', 'namaTurnamen', 'targetType', 'athleteId', 'namaTarget', 'tanggal', 'tingkatKompetisi', 'jenisPrestasi', 'keterangan', 'buktiUrl', 'createdBy', 'createdAt', 'updatedAt']) &&
+        d.namaTurnamen is string && d.namaTurnamen.size() >= 1 && d.namaTurnamen.size() <= 160 &&
+        d.targetType in ['Tim', 'Individu'] &&
+        d.namaTarget is string && d.namaTarget.size() >= 1 && d.namaTarget.size() <= 140 &&
+        d.tanggal is string && d.tanggal.size() >= 8 && d.tanggal.size() <= 20 &&
+        d.tingkatKompetisi is string && d.tingkatKompetisi.size() >= 1 && d.tingkatKompetisi.size() <= 60 &&
+        d.jenisPrestasi is string && d.jenisPrestasi.size() >= 1 && d.jenisPrestasi.size() <= 80 &&
+        isOptString(d, 'tournamentId', 128) &&
+        isOptString(d, 'athleteId', 128) &&
+        isOptString(d, 'keterangan', 500) &&
+        isOptString(d, 'buktiUrl', 600000) &&
+        isOptString(d, 'createdBy', 120);
+    }
+
+    // Collection rules
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerified() && request.auth.uid == uid));
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isAdmin() && isValidAdmin(incoming());
+      allow update: if isValidId(uid) && isAdmin() && isValidAdmin(incoming());
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /staff_roles/{key} {
+      allow get: if isValidId(key) && (isAdmin() || (isVerified() && request.auth.token.email is string && emailKey(request.auth.token.email) == key));
+      allow list: if isAdmin();
+      allow create: if isValidId(key) && isAdmin() && isValidStaffRole(incoming());
+      allow update: if isValidId(key) && isAdmin() && isValidStaffRole(incoming());
+      allow delete: if isValidId(key) && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if settingId == 'club_config' || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId) && isAdmin() && isValidSettings(incoming());
+      allow update: if isValidId(settingId) && isAdmin() && isValidSettings(incoming());
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    match /registrations/{regId} {
+      allow get: if isValidId(regId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(regId) && isValidRegistration(incoming()) && incoming().status == 'Menunggu Verifikasi';
+      allow update: if isValidId(regId) && isAdmin() && isValidRegistration(incoming());
+      allow delete: if isValidId(regId) && isAdmin();
+    }
+
+    match /athletes/{athleteId} {
+      allow get: if isValidId(athleteId) && isStaff();
+      allow list: if isStaff() && existing().statusAtlet in ['Aktif', 'Nonaktif'];
+      allow create: if isValidId(athleteId) && isAdmin() && isValidAthlete(incoming());
+      allow update: if isValidId(athleteId) && isAdmin() && isValidAthlete(incoming());
+      allow delete: if isValidId(athleteId) && isAdmin();
+    }
+
+    match /athlete_docs/{docId} {
+      allow get: if isValidId(docId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(docId) && isValidAthleteDoc(incoming()) && (
+        isAdmin() ||
+        (('regId' in incoming()) && incoming().regId is string && incoming().regId.size() > 0 && !('athleteId' in incoming()))
+      );
+      allow update: if isValidId(docId) && isAdmin() && isValidAthleteDoc(incoming());
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /athlete_history/{historyId} {
+      allow get: if isValidId(historyId) && isStaff();
+      allow list: if isStaff() && existing().athleteId != '';
+      allow create: if isValidId(historyId) && isStaff() && isValidAthleteHistory(incoming());
+      allow update, delete: if isValidId(historyId) && isAdmin();
+    }
+
+    // Non-PII public number registry for 3-year birth-year conflict checking
+    match /number_registry/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if existing().status in ['locked', 'confirmed', 'cancelled'];
+      allow create: if isValidId(entryId) && isValidNumberRegistry(incoming()) && (
+        isAdmin() ||
+        (incoming().status == 'locked' && incoming().refType == 'registration')
+      );
+      allow update: if isValidId(entryId) && isAdmin() && isValidNumberRegistry(incoming());
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    match /jersey_orders/{orderId} {
+      allow get: if isValidId(orderId) && isStaff();
+      allow list: if isStaff() && existing().statusPesanan in ['Pesanan Baru', 'Menunggu Konfirmasi', 'Diproses', 'Selesai', 'Dibatalkan'];
+      allow create: if isValidId(orderId) && isValidJerseyOrder(incoming()) && (
+        isAdmin() ||
+        incoming().statusPesanan == 'Pesanan Baru'
+      );
+      allow update: if isValidId(orderId) && isAdmin() && isValidJerseyOrder(incoming());
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    match /coaches/{coachId} {
+      allow get: if isValidId(coachId) && isStaff();
+      allow list: if isStaff() && existing().status in ['Aktif', 'Nonaktif'];
+      allow create: if isValidId(coachId) && isAdmin() && isValidCoach(incoming());
+      allow update: if isValidId(coachId) && isAdmin() && isValidCoach(incoming());
+      allow delete: if isValidId(coachId) && isAdmin();
+    }
+
+    match /training_groups/{groupId} {
+      allow get: if isValidId(groupId) && isStaff();
+      allow list: if isStaff() && existing().hari in ['Selasa', 'Kamis', 'Sabtu'];
+      allow create: if isValidId(groupId) && isAdmin() && isValidTrainingGroup(incoming());
+      allow update: if isValidId(groupId) && isValidTrainingGroup(incoming()) && (
+        isAdmin() ||
+        (isCoach() && incoming().diff(existing()).affectedKeys().hasOnly(['catatan', 'updatedAt']))
+      );
+      allow delete: if isValidId(groupId) && isAdmin();
+    }
+
+    match /group_memberships/{membershipId} {
+      allow get: if isValidId(membershipId) && isStaff();
+      allow list: if isStaff() && existing().hari in ['Selasa', 'Kamis', 'Sabtu'];
+      allow create: if isValidId(membershipId) && isStaff() && isValidMembership(incoming());
+      allow update: if isValidId(membershipId) && isStaff() && isValidMembership(incoming());
+      allow delete: if isValidId(membershipId) && isStaff();
+    }
+
+    match /attendance_records/{recordId} {
+      allow get: if isValidId(recordId) && isStaff();
+      allow list: if isStaff() && existing().status in ['Hadir', 'Izin', 'Sakit', 'Alpa'];
+      allow create: if isValidId(recordId) && isStaff() && isValidAttendance(incoming());
+      allow update: if isValidId(recordId) && isStaff() && isValidAttendance(incoming());
+      allow delete: if isValidId(recordId) && isAdmin();
+    }
+
+    match /tournaments/{tournamentId} {
+      allow get: if isValidId(tournamentId) && isStaff();
+      allow list: if isStaff() && existing().status in ['Persiapan', 'Akan Berlangsung', 'Sedang Berlangsung', 'Selesai', 'Dibatalkan'];
+      allow create: if isValidId(tournamentId) && isStaff() && isValidTournament(incoming());
+      allow update: if isValidId(tournamentId) && isStaff() && isValidTournament(incoming());
+      allow delete: if isValidId(tournamentId) && isAdmin();
+    }
+
+    match /tournament_participants/{participantId} {
+      allow get: if isValidId(participantId) && isStaff();
+      allow list: if isStaff() && existing().posisi in ['Goalkeeper/GK', 'Anchor', 'Flank', 'Pivot', 'Belum Ditentukan'];
+      allow create: if isValidId(participantId) && isStaff() && isValidTournamentParticipant(incoming());
+      allow update: if isValidId(participantId) && isStaff() && isValidTournamentParticipant(incoming());
+      allow delete: if isValidId(participantId) && isStaff();
+    }
+
+    match /tournament_documents/{docId} {
+      allow get: if isValidId(docId) && isStaff();
+      allow list: if isStaff() && existing().tournamentId != '';
+      allow create: if isValidId(docId) && isStaff() && isValidTournamentDoc(incoming());
+      allow update: if isValidId(docId) && isAdmin() && isValidTournamentDoc(incoming());
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /achievements/{achievementId} {
+      allow get: if isValidId(achievementId) && isStaff();
+      allow list: if isStaff() && existing().targetType in ['Tim', 'Individu'];
+      allow create: if isValidId(achievementId) && isStaff() && isValidAchievement(incoming());
+      allow update: if isValidId(achievementId) && isStaff() && isValidAchievement(incoming());
+      allow delete: if isValidId(achievementId) && isAdmin();
+    }
+  }
+}

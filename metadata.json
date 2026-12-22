@@ -1,0 +1,6 @@
+{
+  "name": "AJ WARRIOS Management System",
+  "description": "Sistem Manajemen Akademi Futsal AJ WARRIOS — pendaftaran atlet online, pemesanan jersey, nomor punggung otomatis, kelompok latihan, absensi, turnamen, dan prestasi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
